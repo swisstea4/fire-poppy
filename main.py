@@ -2,7 +2,8 @@ import discord
 from discord.ext import commands
 import os
 from dotenv import load_dotenv
-from game import Game, Card
+import random
+from typing import Optional
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -16,28 +17,72 @@ async def on_ready():
     await bot.tree.sync()
     print(f'Logged in as {bot.user}')
 
-currentGames = []
+gameId = 1
+class Card:
+    def __init__(self, color, number):
+        self.color = color
+        self.number = number
+
+class Game:
+    def __init__(self):
+        global gameId
+        self.id = gameId
+
+        self.deck = []
+        self.players = []
+        self.current_player = 0
+
+        self.clue_tokens = 8
+        self.life_tokens = 3
+
+        self.fireworks = {}
+        self.discard_pile = []
+
+        gameId += 1
+
+        colors = ["red", "yellow", "green", "blue", "white"]
+        numbers = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5]
+        for i in range(0,5):
+            for j in range(0,10):
+                self.deck.append(Card(colors[i], numbers[j]))
+        random.shuffle(self.deck)
+
+currentGames = {}
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
-async def challenge(interaction: discord.Interaction):
+async def challenge(interaction: discord.Interaction, player1: discord.Member, player2: Optional[discord.Member] = None, player3: Optional[discord.Member] = None, player4: Optional[discord.Member] = None):
     game = Game()
-    await interaction.response.send_message("Mention all the people you wish to challenge!")
-    def check(message):
-        return (message.author == interaction.user and message.channel == interaction.channel)
-    try:
-        message = await bot.wait_for("message", check=check, timeout=60)
-        if len(message.mentions) == 0:
-            await interaction.followup.send(f"You didn't ping anyone!")
-            return
-        
-        game.players.append(interaction.user)
-        game.players.extend(message.mentions)
-        currentGames.append(game)
+    players = [player1]
+    if player2 != None:
+        players.append(player2)
+    if player3 != None:
+        players.append(player3)
+    if player4 != None:
+        players.append(player4)
+    if interaction.user in players or len(players) != len(set(players)):
+        await interaction.response.send_message("Command could not be executed because you have challenged the same person multiple times.")
+        return
 
-        users = ", ".join(p.mention for p in message.mentions)
-        
-        await interaction.followup.send(f'{interaction.user.mention} has challenged {users} to a new game!')
-    except TimeoutError:
-        await interaction.followup.send("Challenge could not be created. Please try again.")
+    mentionPlayers = ",".join(p.mention for p in players)
+    await interaction.response.send_message(f'{interaction.user.mention} is challenging {mentionPlayers} to a game of Hanabi!\n Reply with **Accept** to join the game, or ignore this to decline the invitation.')
+    accepted = []
+    while (len(accepted) < len(players)):
+        def check(message):
+            return (message.author in players and message.content.lower() == "accept" and message.channel == interaction.channel)
+        try:
+            response = await bot.wait_for("message", check=check, timeout=60)
+            if response.author not in accepted:
+                accepted.append(response.author)
+                await interaction.followup.send(f"{response.author.name} Accepted!")
+        except TimeoutError:
+            break
+    if len(accepted) == 0:
+        await interaction.followup.send("No one accepted your challenge :(")
+        return
 
+    game.players = [interaction.user]
+    game.players.extend(accepted)
+
+    stringPlayers = '\n'.join(p.name for p in game.players)
+    await interaction.channel.send(f"New game started\nID:{game.id}\nPlayers:\n{stringPlayers}")
 
 bot.run(TOKEN)
