@@ -1,3 +1,5 @@
+import random
+
 class Card:
     def __init__(self, color, number):
         self.color = color
@@ -20,3 +22,4 @@ class Game:
         for i in range(0,5):
             for j in range(0,10):
                 self.deck.append(Card(colors[i], numbers[j]))
+        random.shuffle(self.deck)
