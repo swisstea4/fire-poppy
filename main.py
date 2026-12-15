@@ -3,6 +3,8 @@ from discord.ext import commands
 import os
 from dotenv import load_dotenv
 import random
+import time
+import asyncio
 from typing import Optional
 
 intents = discord.Intents.default()
@@ -27,9 +29,12 @@ class Game:
     def __init__(self):
         global gameId
         self.id = gameId
+        self.challengeTime = 0
+        self.status = "challenged"
 
         self.deck = []
         self.players = []
+        self.pendingPlayers = []
         self.current_player = 0
 
         self.clue_tokens = 8
@@ -47,42 +52,52 @@ class Game:
                 self.deck.append(Card(colors[i], numbers[j]))
         random.shuffle(self.deck)
 
-currentGames = {}
+currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
 async def challenge(interaction: discord.Interaction, player1: discord.Member, player2: Optional[discord.Member] = None, player3: Optional[discord.Member] = None, player4: Optional[discord.Member] = None):
     game = Game()
-    players = [player1]
-    if player2 != None:
-        players.append(player2)
-    if player3 != None:
-        players.append(player3)
-    if player4 != None:
-        players.append(player4)
-    if interaction.user in players or len(players) != len(set(players)):
+    game.players = [interaction.user]
+    game.pendingPlayers = [player1]
+    if player2 is not None:
+        game.pendingPlayers.append(player2)
+    if player3 is not None:
+        game.pendingPlayers.append(player3)
+    if player4 is not None:
+        game.pendingPlayers.append(player4)
+    if interaction.user in game.pendingPlayers or len(game.pendingPlayers) != len(set(game.pendingPlayers)):
         await interaction.response.send_message("Command could not be executed because you have challenged the same person multiple times.")
         return
 
-    mentionPlayers = ",".join(p.mention for p in players)
-    await interaction.response.send_message(f'{interaction.user.mention} is challenging {mentionPlayers} to a game of Hanabi!\n Reply with **Accept** to join the game, or ignore this to decline the invitation.')
-    accepted = []
-    while (len(accepted) < len(players)):
-        def check(message):
-            return (message.author in players and message.content.lower() == "accept" and message.channel == interaction.channel)
-        try:
-            response = await bot.wait_for("message", check=check, timeout=60)
-            if response.author not in accepted:
-                accepted.append(response.author)
-                await interaction.followup.send(f"{response.author.name} Accepted!")
-        except TimeoutError:
-            break
-    if len(accepted) == 0:
-        await interaction.followup.send("No one accepted your challenge :(")
+    mentionPlayers = ",".join(p.mention for p in game.pendingPlayers)
+    game.challengeTime = time.time()
+    currentGames.append(game)
+    await interaction.response.send_message(f'{interaction.user.mention} is challenging {mentionPlayers} to a game of Hanabi!\n Reply with **/accept {game.id}**  to join the game, or ignore this to decline the invitation.')
+    while time.time() < game.challengeTime + 60 and len(game.players) < len(game.pendingPlayers)+1:
+        await asyncio.sleep(1)
+    if len(game.players) == 1:
+        currentGames.remove(game)
+        await interaction.followup.send(f'No one accepted your challenge :(')
         return
-
-    game.players = [interaction.user]
-    game.players.extend(accepted)
-
     stringPlayers = '\n'.join(p.name for p in game.players)
-    await interaction.channel.send(f"New game started\nID:{game.id}\nPlayers:\n{stringPlayers}")
+    await interaction.followup.send(f'Starting game {game.id}\nPlayers:\n{stringPlayers}')
+
+
+@bot.tree.command(name="accept", description="Accept a challenge")
+async def accept(interaction: discord.Interaction, id: int):
+    game = next((p for p in currentGames if p.id == id), None)
+    if game is None:
+        await interaction.response.send_message(f'Game {id} not found. Please try again.')
+        return
+    if game.challengeTime + 60 < time.time():
+        await interaction.response.send_message('It has been more than 60 seconds since you were challenged. You cannot accept the challenge now. Please make a new game instead.')
+        return
+    if interaction.user not in game.pendingPlayers:
+        await interaction.response.send_message(f'You were not challenged in game {id}. Ask the host to challenge you.')
+        return
+    if interaction.user in game.players:
+        await interaction.response.send_message(f'You have already joined this game.')
+        return
+    game.players.append(interaction.user)
+    await interaction.response.send_message(f'Joined game {id} successfully.')
 
 bot.run(TOKEN)
