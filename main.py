@@ -88,11 +88,11 @@ async def accept(interaction: discord.Interaction, id: int):
     if game is None:
         await interaction.response.send_message(f'Game {id} not found. Please try again.')
         return
-    if game.challengeTime + 60 < time.time():
-        await interaction.response.send_message('It has been more than 60 seconds since you were challenged. You cannot accept the challenge now. Please make a new game instead.')
-        return
     if interaction.user not in game.pendingPlayers:
         await interaction.response.send_message(f'You were not challenged in game {id}. Ask the host to challenge you.')
+        return
+    if game.challengeTime + 60 < time.time():
+        await interaction.response.send_message('It has been more than 60 seconds since you were challenged. You cannot accept the challenge now. Please make a new game instead.')
         return
     if interaction.user in game.players:
         await interaction.response.send_message(f'You have already joined this game.')
