@@ -30,12 +30,12 @@ class Game:
         global gameId
         self.id = gameId
         self.challengeTime = 0
-        self.status = "challenged"
 
         self.deck = []
         self.players = []
         self.pendingPlayers = []
         self.current_player = 0
+        self.interactions = []
 
         self.clue_tokens = 8
         self.life_tokens = 3
@@ -51,12 +51,21 @@ class Game:
             for j in range(0,10):
                 self.deck.append(Card(colors[i], numbers[j]))
         random.shuffle(self.deck)
+    def genFirstPlayer(self):
+        self.current_player = random.randint(0, len(self.players)-1)
+
+async def startGame(game):
+    game.genFirstPlayer()
+    stringPlayers = '\n'.join(p.name for p in game.players)
+    hostInteraction = game.interactions[0]
+    await hostInteraction.followup.send(f'Starting game {game.id}\nPlayers:\n{stringPlayers}')
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
 async def challenge(interaction: discord.Interaction, player1: discord.Member, player2: Optional[discord.Member] = None, player3: Optional[discord.Member] = None, player4: Optional[discord.Member] = None):
     game = Game()
     game.players = [interaction.user]
+    game.interactions = [interaction]
     game.pendingPlayers = [player1]
     if player2 is not None:
         game.pendingPlayers.append(player2)
@@ -78,9 +87,7 @@ async def challenge(interaction: discord.Interaction, player1: discord.Member, p
         currentGames.remove(game)
         await interaction.followup.send(f'No one accepted your challenge :(')
         return
-    stringPlayers = '\n'.join(p.name for p in game.players)
-    await interaction.followup.send(f'Starting game {game.id}\nPlayers:\n{stringPlayers}')
-
+    await startGame(game)
 
 @bot.tree.command(name="accept", description="Accept a challenge")
 async def accept(interaction: discord.Interaction, id: int):
@@ -98,6 +105,7 @@ async def accept(interaction: discord.Interaction, id: int):
         await interaction.response.send_message(f'You have already joined this game.')
         return
     game.players.append(interaction.user)
+    game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
 
 bot.run(TOKEN)
