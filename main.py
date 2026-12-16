@@ -56,9 +56,9 @@ class Game:
 
 async def startGame(game):
     game.genFirstPlayer()
-    stringPlayers = '\n'.join(p.name for p in game.players)
+    stringPlayers = '\n'.join(f'- {p.name}' for p in game.players)
     hostInteraction = game.interactions[0]
-    await hostInteraction.followup.send(f'Starting game {game.id}\nPlayers:\n{stringPlayers}')
+    await hostInteraction.followup.send(f'# Game {game.id} is starting!\n## Players:\n{stringPlayers}')
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
@@ -96,7 +96,7 @@ async def accept(interaction: discord.Interaction, id: int):
         await interaction.response.send_message(f'Game {id} not found. Please try again.')
         return
     if interaction.user not in game.pendingPlayers:
-        await interaction.response.send_message(f'You were not challenged in game {id}. Ask the host to challenge you.')
+        await interaction.response.send_message(f'You were not challenged in game {id}. Ask the host to create a new game and challenge you.')
         return
     if game.challengeTime + 60 < time.time():
         await interaction.response.send_message('It has been more than 60 seconds since you were challenged. You cannot accept the challenge now. Please make a new game instead.')
