@@ -33,9 +33,10 @@ class Game:
 
         self.deck = []
         self.players = []
+        self.interactions = []
         self.pendingPlayers = []
         self.current_player = 0
-        self.interactions = []
+        self.hands = {}
 
         self.clue_tokens = 8
         self.life_tokens = 3
@@ -47,18 +48,43 @@ class Game:
 
         colors = ["red", "yellow", "green", "blue", "white"]
         numbers = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5]
-        for i in range(0,5):
-            for j in range(0,10):
+        for i in range(5):
+            for j in range(10):
                 self.deck.append(Card(colors[i], numbers[j]))
         random.shuffle(self.deck)
     def genFirstPlayer(self):
         self.current_player = random.randint(0, len(self.players)-1)
 
+def cardToString(card):
+    return f'({card.color}, {card.number})'
 async def startGame(game):
-    game.genFirstPlayer()
-    stringPlayers = '\n'.join(f'- {p.name}' for p in game.players)
     hostInteraction = game.interactions[0]
+    stringPlayers = '\n'.join(f'- {p.name}' for p in game.players)
     await hostInteraction.followup.send(f'# Game {game.id} is starting!\n## Players:\n{stringPlayers}')
+    
+    game.genFirstPlayer()
+
+    if len(game.players) <= 3:
+        for p in game.players:
+            game.hands[p] = []
+            for i in range(5):
+                game.hands[p].append(game.deck.pop())
+    else:
+        for p in game.players:
+                    game.hands[p] = []
+                    for i in range(4):
+                        game.hands[p].append(game.deck.pop())
+
+    for interaction in game.interactions:
+        message = ""
+        for p, hand in game.hands.items():
+            if p == interaction.user:
+                continue
+            message += f'# {p.name}:\n'
+            for card in hand:
+                message += cardToString(card) + ' '
+            message += '\n'
+        await interaction.followup.send(message, ephemeral=True)
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
