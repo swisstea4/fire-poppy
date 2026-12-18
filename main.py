@@ -55,6 +55,63 @@ class Game:
     def genFirstPlayer(self):
         self.current_player = random.randint(0, len(self.players)-1)
 
+class ClueInfo(discord.ui.View):
+    @discord.ui.button(label="1", style=discord.ButtonStyle.blurple)
+    async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="2", style=discord.ButtonStyle.blurple)
+    async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="3", style=discord.ButtonStyle.blurple)
+    async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="4", style=discord.ButtonStyle.blurple)
+    async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="5", style=discord.ButtonStyle.blurple)
+    async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+
+    
+class PlayerButton(discord.ui.Button):
+    def __init__(self, player):
+        super().__init__(label=player.name, style=discord.ButtonStyle.blurple)
+        self.player = player
+
+    async def callback(self, interaction: discord.Interaction):
+        await interaction.response.edit_message(content=f"Pick a color or a number to clue {self.player.name}:", view=ClueInfo())
+class CluePlayer(discord.ui.View):
+    def __init__(self, current_player, players):
+        super().__init__()
+        for p in players:
+            if (p == current_player):
+                continue
+            self.add_item(PlayerButton(p))
+    
+class Move(discord.ui.View):
+    def __init__(self, current_player, players):
+        super().__init__()
+        self.current_player = current_player
+        self.players = players
+    @discord.ui.button(label="Clue", style=discord.ButtonStyle.blurple)
+    async def clue(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user != self.current_player:
+            await interaction.response.send_message("It's not your turn.", ephemeral=True)
+            return
+        await interaction.response.edit_message(content="Pick the player you want to clue:", view=CluePlayer(self.current_player, self.players))
+    @discord.ui.button(label="Play", style=discord.ButtonStyle.blurple)
+    async def play(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user != self.current_player:
+            await interaction.response.send_message("It's not your turn.", ephemeral=True)
+            return
+        await interaction.response.send_message("Play")
+    @discord.ui.button(label="Discard", style=discord.ButtonStyle.blurple)
+    async def discard(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user != self.current_player:
+            await interaction.response.send_message("It's not your turn.", ephemeral=True)
+            return
+        await interaction.response.send_message("Discard")
+
 def cardToString(card):
     return f'({card.color}, {card.number})'
 async def startGame(game):
@@ -85,6 +142,9 @@ async def startGame(game):
                 message += cardToString(card) + ' '
             message += '\n'
         await interaction.followup.send(message, ephemeral=True)
+        
+    current_player = game.players[game.current_player]
+    await game.interactions[game.current_player].followup.send(f"It's {current_player.name}'s turn! Pick one:", view=Move(current_player, game.players))
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
