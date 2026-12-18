@@ -56,26 +56,41 @@ class Game:
         self.current_player = random.randint(0, len(self.players)-1)
 
 class ClueInfo(discord.ui.View):
-    @discord.ui.button(label="1", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="1", row=0, style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
         pass
-    @discord.ui.button(label="2", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="2", row=0, style=discord.ButtonStyle.secondary)
     async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
         pass
-    @discord.ui.button(label="3", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="3", row=0, style=discord.ButtonStyle.secondary)
     async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
         pass
-    @discord.ui.button(label="4", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="4", row=0, style=discord.ButtonStyle.secondary)
     async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
         pass
-    @discord.ui.button(label="5", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="5", row=0, style=discord.ButtonStyle.secondary)
     async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="🟥Red", row=1, style=discord.ButtonStyle.secondary)
+    async def red(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="🟨Yellow", row=1, style=discord.ButtonStyle.secondary)
+    async def yellow(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="🟩Green", row=1, style=discord.ButtonStyle.secondary)
+    async def green(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="🟦Blue", row=1, style=discord.ButtonStyle.secondary)
+    async def blue(self, interaction: discord.Interaction, button: discord.ui.Button):
+        pass
+    @discord.ui.button(label="⬜White", row=1, style=discord.ButtonStyle.secondary)
+    async def white(self, interaction: discord.Interaction, button: discord.ui.Button):
         pass
 
     
 class PlayerButton(discord.ui.Button):
     def __init__(self, player):
-        super().__init__(label=player.name, style=discord.ButtonStyle.blurple)
+        super().__init__(label=player.name, style=discord.ButtonStyle.secondary)
         self.player = player
 
     async def callback(self, interaction: discord.Interaction):
@@ -93,19 +108,19 @@ class Move(discord.ui.View):
         super().__init__()
         self.current_player = current_player
         self.players = players
-    @discord.ui.button(label="Clue", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="Clue", style=discord.ButtonStyle.secondary)
     async def clue(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.current_player:
             await interaction.response.send_message("It's not your turn.", ephemeral=True)
             return
         await interaction.response.edit_message(content="Pick the player you want to clue:", view=CluePlayer(self.current_player, self.players))
-    @discord.ui.button(label="Play", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="Play", style=discord.ButtonStyle.secondary)
     async def play(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.current_player:
             await interaction.response.send_message("It's not your turn.", ephemeral=True)
             return
         await interaction.response.send_message("Play")
-    @discord.ui.button(label="Discard", style=discord.ButtonStyle.blurple)
+    @discord.ui.button(label="Discard", style=discord.ButtonStyle.secondary)
     async def discard(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.current_player:
             await interaction.response.send_message("It's not your turn.", ephemeral=True)
