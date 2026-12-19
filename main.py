@@ -185,11 +185,14 @@ class playCard(discord.ui.View):
         if currentNumber+1 == game.hands[self.currentPlayer][cardId].number:
             if currentNumber+1 == 5:
                 await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!")
+                if game.clueTokens < 8: 
+                    game.clueTokens += 1
             else:
                 await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
         else:
-            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was NOT the correct card, and you lost a fuse token :(.")
+            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was NOT the correct card, so it has been discarded. Also, you lost a fuse token :(")
+            game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
 
         game.hands[self.currentPlayer][cardId] = game.deck.pop()
@@ -208,6 +211,44 @@ class playCard(discord.ui.View):
     @discord.ui.button(label="5", style=discord.ButtonStyle.secondary)
     async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self.playACard(interaction, button, 4)
+
+class discardCard(discord.ui.View):
+    def __init__(self, game):
+        super().__init__()
+        self.game = game
+        self.currentPlayer = game.players[game.currentPlayer]
+
+    async def discardACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
+        if interaction.user != self.currentPlayer:
+            await notYourTurn(interaction)
+            return
+        game = self.game
+        await interaction.response.send_message(f"{self.currentPlayer} discarded {cardToString(game.hands[self.currentPlayer][cardId])}.")
+        game.discardPile.append(game.hands[self.currentPlayer][cardId])
+        game.hands[self.currentPlayer][cardId] = game.deck.pop()
+        if game.clueTokens < 8:
+            game.clueTokens += 1        
+
+    @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
+    async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.discardACard(interaction, button, 0)
+
+    @discord.ui.button(label="2", style=discord.ButtonStyle.secondary)
+    async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.discardACard(interaction, button, 1)
+
+    @discord.ui.button(label="3", style=discord.ButtonStyle.secondary)
+    async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.discardACard(interaction, button, 2)
+
+    @discord.ui.button(label="4", style=discord.ButtonStyle.secondary)
+    async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.discardACard(interaction, button, 3)
+
+    @discord.ui.button(label="5", style=discord.ButtonStyle.secondary)
+    async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.discardACard(interaction, button, 4)
+
 class Move(discord.ui.View):
     def __init__(self, currentPlayer, players, game):
         super().__init__()
@@ -238,7 +279,10 @@ class Move(discord.ui.View):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await interaction.response.send_message("Discard")
+        message = ""
+        for card in self.game.selfHand[self.currentPlayer]:
+            message += cardToString(card) + ' '
+        await interaction.response.edit_message(content=f"Pick a card to discard:\n{message}", view=discardCard(self.game))
 
 def cardToString(card):
     return f'({card.color}, {card.number})'
