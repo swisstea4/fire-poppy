@@ -40,7 +40,7 @@ class Game:
         self.selfHand = {}
 
         self.clueTokens = 8
-        self.lifeTokens = 3
+        self.fuseTokens = 3
 
         self.fireworks = {}
         self.discardPile = []
@@ -53,6 +53,10 @@ class Game:
             for j in range(10):
                 self.deck.append(Card(colors[i], numbers[j]))
         random.shuffle(self.deck)
+
+        for c in colors:
+            self.fireworks[c] = 0
+
     def genFirstPlayer(self):
         self.currentPlayer = random.randint(0, len(self.players)-1)
 
@@ -165,7 +169,45 @@ class CluePlayer(discord.ui.View):
             if (p == currentPlayer):
                 continue
             self.add_item(PlayerButton(p, currentPlayer, game))
-    
+
+class playCard(discord.ui.View):
+    def __init__(self, game):
+        super().__init__()
+        self.game = game
+        self.currentPlayer = game.players[game.currentPlayer]
+
+    async def playACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
+        if interaction.user != self.currentPlayer:
+            await notYourTurn(interaction)
+            return
+        game = self.game
+        currentNumber = game.fireworks[game.hands[self.currentPlayer][cardId].color]
+        if currentNumber+1 == game.hands[self.currentPlayer][cardId].number:
+            if currentNumber+1 == 5:
+                await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!")
+            else:
+                await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
+            game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
+        else:
+            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was NOT the correct card, and you lost a fuse token :(.")
+            game.fuseTokens -= 1
+
+        game.hands[self.currentPlayer][cardId] = game.deck.pop()
+    @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
+    async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.playACard(interaction, button, 0)
+    @discord.ui.button(label="2", style=discord.ButtonStyle.secondary)
+    async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.playACard(interaction, button, 1)
+    @discord.ui.button(label="3", style=discord.ButtonStyle.secondary)
+    async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.playACard(interaction, button, 2)
+    @discord.ui.button(label="4", style=discord.ButtonStyle.secondary)
+    async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.playACard(interaction, button, 3)    
+    @discord.ui.button(label="5", style=discord.ButtonStyle.secondary)
+    async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.playACard(interaction, button, 4)
 class Move(discord.ui.View):
     def __init__(self, currentPlayer, players, game):
         super().__init__()
@@ -187,7 +229,10 @@ class Move(discord.ui.View):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await interaction.response.send_message("Play")
+        message = ""
+        for card in self.game.selfHand[self.currentPlayer]:
+            message += cardToString(card) + ' '
+        await interaction.response.edit_message(content=f"Pick a card to play:\n{message}", view=playCard(self.game))
     @discord.ui.button(label="Discard", style=discord.ButtonStyle.secondary)
     async def discard(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
