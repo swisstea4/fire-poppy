@@ -177,6 +177,10 @@ class Move(discord.ui.View):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        if self.game.clueTokens == 0:
+            await interaction.response.send_message("No clue tokens left. Choose a different move.")
+            return
+        self.game.clueTokens -= 1
         await interaction.response.edit_message(content="Pick the player you want to clue:", view=CluePlayer(self.currentPlayer, self.players, self.game))
     @discord.ui.button(label="Play", style=discord.ButtonStyle.secondary)
     async def play(self, interaction: discord.Interaction, button: discord.ui.Button):
