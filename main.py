@@ -37,6 +37,7 @@ class Game:
         self.pendingPlayers = []
         self.currentPlayer = 0
         self.hands = {}
+        self.selfHand = {}
 
         self.clueTokens = 8
         self.lifeTokens = 3
@@ -61,92 +62,122 @@ async def notYourTurn(interaction: discord.Interaction):
     else:
         await interaction.response.send_message("It's not your turn.", ephemeral=True)
 class ClueInfo(discord.ui.View):
-    def __init__(self, currentPlayer):
+    def __init__(self, currentPlayer, clueTo, game):
         super().__init__()
         self.currentPlayer = currentPlayer
+        self.clueTo = clueTo
+        self.game = game
+
+    async def giveClue(self, interaction: discord.Interaction, clue):
+        clueTo = self.clueTo
+        game = self.game
+        for i in range(5):
+            if game.hands[clueTo][i].color == clue:
+                game.selfHand[clueTo][i].color = clue
+            elif game.hands[clueTo][i].number == clue:
+                game.selfHand[clueTo][i].number = clue  
+
+        message = ""
+        for card in game.selfHand[clueTo]:
+            message += cardToString(card) + ' '
+        await interaction.response.edit_message(content=f"{self.currentPlayer.mention} clued {self.clueTo.mention} with {clue}. {self.clueTo.mention} now knows:\n{message}", view=None)
+
 
     @discord.ui.button(label="1", row=0, style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, 1)
     @discord.ui.button(label="2", row=0, style=discord.ButtonStyle.secondary)
     async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, 2)
     @discord.ui.button(label="3", row=0, style=discord.ButtonStyle.secondary)
     async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, 3)
     @discord.ui.button(label="4", row=0, style=discord.ButtonStyle.secondary)
     async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, 4)
     @discord.ui.button(label="5", row=0, style=discord.ButtonStyle.secondary)
     async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, 5)
     @discord.ui.button(label="🟥Red", row=1, style=discord.ButtonStyle.secondary)
     async def red(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, "red")
     @discord.ui.button(label="🟨Yellow", row=1, style=discord.ButtonStyle.secondary)
     async def yellow(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, "yellow")
     @discord.ui.button(label="🟩Green", row=1, style=discord.ButtonStyle.secondary)
     async def green(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, "green")
     @discord.ui.button(label="🟦Blue", row=1, style=discord.ButtonStyle.secondary)
     async def blue(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, "blue")
     @discord.ui.button(label="⬜White", row=1, style=discord.ButtonStyle.secondary)
     async def white(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        await self.giveClue(interaction, "white")
 
     
 class PlayerButton(discord.ui.Button):
-    def __init__(self, player, currentPlayer):
+    def __init__(self, player, currentPlayer, game):
         super().__init__(label=player.name, style=discord.ButtonStyle.secondary)
         self.player = player
         self.currentPlayer = currentPlayer
+        self.game = game
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await interaction.response.edit_message(content=f"Pick a color or a number to clue {self.player.name}:", view=ClueInfo(self.currentPlayer))
+        await interaction.response.edit_message(content=f"Pick a color or a number to clue {self.player.name}:", view=ClueInfo(self.currentPlayer, self.player, self.game))
 class CluePlayer(discord.ui.View):
-    def __init__(self, currentPlayer, players):
+    def __init__(self, currentPlayer, players, game):
         super().__init__()
+        self.game = game
         for p in players:
             if (p == currentPlayer):
                 continue
-            self.add_item(PlayerButton(p, currentPlayer))
+            self.add_item(PlayerButton(p, currentPlayer, game))
     
 class Move(discord.ui.View):
-    def __init__(self, currentPlayer, players):
+    def __init__(self, currentPlayer, players, game):
         super().__init__()
         self.currentPlayer = currentPlayer
         self.players = players
+        self.game = game
     @discord.ui.button(label="Clue", style=discord.ButtonStyle.secondary)
     async def clue(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await interaction.response.edit_message(content="Pick the player you want to clue:", view=CluePlayer(self.currentPlayer, self.players))
+        await interaction.response.edit_message(content="Pick the player you want to clue:", view=CluePlayer(self.currentPlayer, self.players, self.game))
     @discord.ui.button(label="Play", style=discord.ButtonStyle.secondary)
     async def play(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
@@ -172,13 +203,17 @@ async def startGame(game):
     if len(game.players) <= 3:
         for p in game.players:
             game.hands[p] = []
+            game.selfHand[p] = []
             for i in range(5):
                 game.hands[p].append(game.deck.pop())
+                game.selfHand[p].append(Card('-', '-'))
     else:
         for p in game.players:
-                    game.hands[p] = []
-                    for i in range(4):
-                        game.hands[p].append(game.deck.pop())
+            game.hands[p] = []
+            game.selfHand[p] = []
+            for i in range(4):
+                game.hands[p].append(game.deck.pop())
+                game.selfHand[p].append(Card('-', '-'))
 
     for interaction in game.interactions:
         message = ""
@@ -192,7 +227,7 @@ async def startGame(game):
         await interaction.followup.send(message, ephemeral=True)
         
     currentPlayer = game.players[game.currentPlayer]
-    await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players))
+    await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
