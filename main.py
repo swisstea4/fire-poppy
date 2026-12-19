@@ -38,6 +38,8 @@ class Game:
         self.currentPlayer = 0
         self.hands = {}
         self.selfHand = {}
+        self.moveDone = False
+        self.running = True
 
         self.clueTokens = 8
         self.fuseTokens = 3
@@ -65,6 +67,7 @@ async def notYourTurn(interaction: discord.Interaction):
         await interaction.followup.send("It's not your turn.", ephemeral=True)
     else:
         await interaction.response.send_message("It's not your turn.", ephemeral=True)
+
 class ClueInfo(discord.ui.View):
     def __init__(self, currentPlayer, clueTo, game):
         super().__init__()
@@ -85,6 +88,7 @@ class ClueInfo(discord.ui.View):
         for card in game.selfHand[clueTo]:
             message += cardToString(card) + ' '
         await interaction.response.edit_message(content=f"{self.currentPlayer.mention} clued {self.clueTo.mention} with {clue}. {self.clueTo.mention} now knows:\n{message}", view=None)
+        game.moveDone = True
 
 
     @discord.ui.button(label="1", row=0, style=discord.ButtonStyle.secondary)
@@ -191,11 +195,13 @@ class playCard(discord.ui.View):
                 await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
         else:
-            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was NOT the correct card, so it has been discarded. Also, you lost a fuse token :(")
+            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(")
             game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
 
         game.hands[self.currentPlayer][cardId] = game.deck.pop()
+        game.moveDone = True
+
     @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self.playACard(interaction, button, 0)
@@ -227,7 +233,8 @@ class discardCard(discord.ui.View):
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
         game.hands[self.currentPlayer][cardId] = game.deck.pop()
         if game.clueTokens < 8:
-            game.clueTokens += 1        
+            game.clueTokens += 1
+        game.moveDone = True
 
     @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -318,9 +325,17 @@ async def startGame(game):
                 message += cardToString(card) + ' '
             message += '\n'
         await interaction.followup.send(message, ephemeral=True)
-        
-    currentPlayer = game.players[game.currentPlayer]
-    await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
+
+    while game.running:
+        currentPlayer = game.players[game.currentPlayer]
+        await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
+
+        while not game.moveDone:
+            await asyncio.sleep(0.5)
+
+        game.moveDone = False
+        game.currentPlayer += 1
+        game.currentPlayer %= len(game.players)
 
 currentGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
