@@ -40,6 +40,7 @@ class Game:
         self.selfHand = {}
         self.moveDone = False
         self.running = True
+        self.lastPlayer = None
 
         self.clueTokens = 8
         self.fuseTokens = 3
@@ -67,6 +68,29 @@ async def notYourTurn(interaction: discord.Interaction):
         await interaction.followup.send("It's not your turn.", ephemeral=True)
     else:
         await interaction.response.send_message("It's not your turn.", ephemeral=True)
+
+async def endGame(game):
+    interaction = game.interactions[0]
+    score = 0
+    for number in game.fireworks.values():
+        score = score+number
+    message = [None]*26
+    for i in range(6):
+        message[i] = "Better luck next time."
+    for i in range(6, 11):
+        message[i] = "Not bad."
+    for i in range(11, 16):
+        message[i] = "A decent performance."
+    for i in range(16, 21):
+        message[i] = "Excellent!"
+    for i in range(21, 25):
+        message[i] = "Spectacular!"
+    message[25] = "Perfect!"
+    if interaction.response.is_done():
+        await interaction.followup.send(f"Game {game.id} is over. Your final score was {score}. {message[score]}")
+    else:
+        await interaction.response.send_message(f"Game {game.id} is over. Your final score was {score}. {message[score]}")
+    game.running = False
 
 class ClueInfo(discord.ui.View):
     def __init__(self, currentPlayer, clueTo, game):
@@ -194,12 +218,22 @@ class playCard(discord.ui.View):
             else:
                 await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
+            if list(game.fireworks.values()).count(5) == 5:
+                await endGame(game)
         else:
             await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(")
             game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
+            if game.fuseTokens == 0:
+                await endGame(game)
 
-        game.hands[self.currentPlayer][cardId] = game.deck.pop()
+        if len(game.deck) > 0:
+            game.hands[self.currentPlayer][cardId] = game.deck.pop()
+            if len(game.deck) == 0:
+                previous = (game.currentPlayer-1)%len(game.players)
+                game.lastPlayer = game.players[previous]
+                await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
+        
         game.moveDone = True
 
     @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
@@ -231,7 +265,13 @@ class discardCard(discord.ui.View):
         game = self.game
         await interaction.response.send_message(f"{self.currentPlayer} discarded {cardToString(game.hands[self.currentPlayer][cardId])}.")
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
-        game.hands[self.currentPlayer][cardId] = game.deck.pop()
+        if len(game.deck) > 0:
+            game.hands[self.currentPlayer][cardId] = game.deck.pop()
+            if len(game.deck) == 0:
+                previous = (game.currentPlayer-1)%len(game.players)
+                game.lastPlayer = game.players[previous]
+                await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
+
         if game.clueTokens < 8:
             game.clueTokens += 1
         game.moveDone = True
@@ -333,6 +373,8 @@ async def startGame(game):
         while not game.moveDone:
             await asyncio.sleep(0.5)
 
+        if currentPlayer == game.lastPlayer:
+            await endGame(game)
         game.moveDone = False
         game.currentPlayer += 1
         game.currentPlayer %= len(game.players)
