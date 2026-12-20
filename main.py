@@ -226,6 +226,7 @@ class playCard(discord.ui.View):
 
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
+            game.selfHand[self.currentPlayer][cardId] = Card('-', '-')
             if len(game.deck) == 0:
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
@@ -264,6 +265,7 @@ class discardCard(discord.ui.View):
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
+            game.selfHand[self.currentPlayer][cardId] = Card('-', '-')
             if len(game.deck) == 0:
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
