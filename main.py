@@ -332,6 +332,19 @@ class Move(discord.ui.View):
 
 def cardToString(card):
     return f'({card.color}, {card.number})'
+
+async def sendGameState(game):
+    for i in range(len(game.players)):
+        player = game.players[i]
+        interaction = game.interactions[i]
+        embed = discord.Embed(
+            title=f"{player.name}'s Game {game.id}"
+        )
+
+        file = discord.File("0db395b8248701b5412f78855f40bf08.jpg", filename="test.jpg")
+        embed.set_image(url="attachment://test.jpg")
+        await interaction.followup.send(embed=embed, file=file, ephemeral=True)
+
 async def startGame(game):
     hostInteraction = game.interactions[0]
     stringPlayers = '\n'.join(f'- {p.name}' for p in game.players)
@@ -354,16 +367,7 @@ async def startGame(game):
                 game.hands[p].append(game.deck.pop())
                 game.selfHand[p].append(Card('-', '-'))
 
-    for interaction in game.interactions:
-        message = ""
-        for p, hand in game.hands.items():
-            if p == interaction.user:
-                continue
-            message += f'# {p.name}:\n'
-            for card in hand:
-                message += cardToString(card) + ' '
-            message += '\n'
-        await interaction.followup.send(message, ephemeral=True)
+    await sendGameState(game)
 
     while game.running:
         currentPlayer = game.players[game.currentPlayer]
