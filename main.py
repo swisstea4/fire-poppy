@@ -64,10 +64,7 @@ class Game:
         self.currentPlayer = random.randint(0, len(self.players)-1)
 
 async def notYourTurn(interaction: discord.Interaction):
-    if interaction.response.is_done():
-        await interaction.followup.send("It's not your turn.", ephemeral=True)
-    else:
-        await interaction.response.send_message("It's not your turn.", ephemeral=True)
+    await interaction.response.send_message("It's not your turn.", ephemeral=True)
 
 async def endGame(game):
     interaction = game.interactions[0]
