@@ -426,4 +426,20 @@ async def accept(interaction: discord.Interaction, id: int):
     game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
 
+@bot.tree.command(name="embed", description="Sample embed")
+async def Embed(interaction: discord.Interaction):
+    embed = discord.Embed(
+        title="Sample embed",
+        url="https://google.com",
+        description="description blah blah",
+        color=0xFF007F
+    )
+    embed.set_author(name=interaction.user.name, url="https://google.com")
+    embed.add_field(name="Field 1", value="Value 1", inline=True)
+    embed.add_field(name="Field 2", value="Value 2", inline=True)
+    embed.add_field(name="Field 3", value="Value 3", inline=True)
+    embed.add_field(name="Field 4", value="Value 4", inline=False)
+    embed.add_field(name="Field 5", value="Value 5", inline=True)
+    embed.add_field(name="Field 6", value="Value 6", inline=True)
+    await interaction.response.send_message(embed=embed)
 bot.run(TOKEN)
