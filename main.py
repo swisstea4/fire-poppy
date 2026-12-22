@@ -380,25 +380,47 @@ class Move(discord.ui.View):
             message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"Pick a card to discard:\n{message}", view=discardCard(self.game))
 
-async def sendGameState(game):
-    for i in range(len(game.players)):
-        player = game.players[i]
-        interaction = game.interactions[i]
+async def sendGameState(game, interaction=None):
+    if interaction is None:
+        for i in range(len(game.players)):
+            player = game.players[i]
+            interaction = game.interactions[i]
+            desc = ""
+            for j in range(len(game.players)):
+                if i==j:
+                    continue
+                p = game.players[j]
+                desc += f'**{p.name}:**\n'
+                for card in game.hands[p]:
+                    desc += cardToEmoji(card) + " "
+                desc += '\n'
+
+            embed = discord.Embed(
+                title=f"{player.name}'s Game {game.id}",
+                description=desc
+            )
+            await interaction.followup.send(embed=embed, ephemeral=True)
+    else:
         desc = ""
         for j in range(len(game.players)):
-            if i==j:
-                continue
             p = game.players[j]
+            if p == interaction.user:
+                continue
             desc += f'**{p.name}:**\n'
             for card in game.hands[p]:
                 desc += cardToEmoji(card) + " "
             desc += '\n'
 
+        title = f"{interaction.user.name}'s Game {game.id}"
+        if interaction.user not in game.players:
+            title = f"Game {game.id}"
+
         embed = discord.Embed(
-            title=f"{player.name}'s Game {game.id}",
+            title=title,
             description=desc
         )
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
 
 async def startGame(game):
     hostInteraction = game.interactions[0]
@@ -484,4 +506,14 @@ async def accept(interaction: discord.Interaction, id: int):
     game.players.append(interaction.user)
     game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
+
+@bot.tree.command(name="status", description="Show the status of an ongoing game")
+async def status(interaction: discord.Interaction, id: int):
+    user = interaction.user
+    game = next((p for p in currentGames if p.id == id), None)
+    if game is None:
+        await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    await sendGameState(game, interaction)
+
 bot.run(TOKEN)
