@@ -423,7 +423,7 @@ def embedGameState(game, player=None):
     desc += "\n"
 
     class discardButton(discord.ui.View):
-        @discord.ui.button(label="Complete discard pile", style=discord.ButtonStyle.secondary)
+        @discord.ui.button(label="Discard Pile", style=discord.ButtonStyle.secondary)
         async def discardpile(self, interaction: discord.Interaction, button: discord.Button):
             if len(game.discardPile) == 0:
                 await interaction.response.send_message("No card has been discarded yet.", ephemeral=True)
@@ -436,8 +436,10 @@ def embedGameState(game, player=None):
     length = len(game.discardPile)
     if length > 0:
         desc += "## Discard pile:\n"
-        for i in range(length-1, max(0, length-5), -1):
+        for i in range(length-1, max(-1, length-5), -1):
             desc += cardToEmoji(game.discardPile[i]) + " "
+    else:
+        desc += "\n_no card has been discarded yet._"
 
     embed = discord.Embed(
         description=desc
