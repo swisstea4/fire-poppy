@@ -68,42 +68,47 @@ async def notYourTurn(interaction: discord.Interaction):
 
 def cardToEmoji(card):
     emojiIds = [
-        "<:blue1:1584873974532284558>",
-        "<:blue2:1584874015837659156>",
-        "<:blue3:1584874142107439204>",
-        "<:blue4:1584874166778200086>",
-        "<:blue5:1584874192736751746>",
-        "<:blueunknown:1584892598454190121>",
-        "<:green1:1584874241000742932>",
-        "<:green2:1584874269064691824>",
-        "<:green3:1584874306460975115>",
-        "<:green4:1584874337163280405>",
-        "<:green5:1584874364963397664>",
-        "<:greenunknown:1584892638035972147>",
-        "<:red1:1584874397645148231>",
-        "<:red2:1584874430260322374>",
-        "<:red3:1584874464968052746>",
-        "<:red4:1584874495632605204>",
-        "<:red5:1584874526234116097>",
-        "<:redunknown:1584892673435631706>",
-        "<:white1:1584874557368696955>",
-        "<:white2:1584874586015666176>",
-        "<:white3:1584874706019029094>",
-        "<:white4:1584874734166999040>",
-        "<:white5:1584874759370313748>",
-        "<:whiteunknown:1584892762875236492>",
-        "<:yellow1:1584874784255123546>",
-        "<:yellow2:1584874814529871992>",
-        "<:yellow3:1584874846859432048>",
-        "<:yellow4:1584874875280171008>",
-        "<:yellow5:1584874905533677709>",
-        "<:yellowunknown:1584892796421283963>",
-        "<:unknown1:1584889861666509000>",
-        "<:unknown2:1584889942297935922>",
-        "<:unknown3:1584890072765964452>",
-        "<:unknown4:1584890172351184996>",
-        "<:unknown5:1584890256514220154>",
-        "<:unknownunknown:1584892715185868930>"
+        "<:blue0:1584913551691219065>",
+    "<:blue1:1584873974532284558>",
+    "<:blue2:1584874015837659156>",
+    "<:blue3:1584874142107439204>",
+    "<:blue4:1584874166778200086>",
+    "<:blue5:1584874192736751746>",
+    "<:blueunknown:1584892598454190121>",
+    "<:green0:1584913602958336131>",
+    "<:green1:1584874241000742932>",
+    "<:green2:1584874269064691824>",
+    "<:green3:1584874306460975115>",
+    "<:green4:1584874337163280405>",
+    "<:green5:1584874364963397664>",
+    "<:greenunknown:1584892638035972147>",
+    "<:red0:1584913633580949514>",
+    "<:red1:1584874397645148231>",
+    "<:red2:1584874430260322374>",
+    "<:red3:1584874464968052746>",
+    "<:red4:1584874495632605204>",
+    "<:red5:1584874526234116097>",
+    "<:redunknown:1584892673435631706>",
+    "<:white0:1584913670671044729>",
+    "<:white1:1584874557368696955>",
+    "<:white2:1584874586015666176>",
+    "<:white3:1584874706019029094>",
+    "<:white4:1584874734166999040>",
+    "<:white5:1584874759370313748>",
+    "<:whiteunknown:1584892762875236492>",
+    "<:yellow0:1584913723263422564>",
+    "<:yellow1:1584874784255123546>",
+    "<:yellow2:1584874814529871992>",
+    "<:yellow3:1584874846859432048>",
+    "<:yellow4:1584874875280171008>",
+    "<:yellow5:1584874905533677709>",
+    "<:yellowunknown:1584892796421283963>",
+    "<:unknown1:1584889861666509000>",
+    "<:unknown2:1584889942297935922>",
+    "<:unknown3:1584890072765964452>",
+    "<:unknown4:1584890172351184996>",
+    "<:unknown5:1584890256514220154>",
+    "<:unknownunknown:1584892715185868930>"
     ]
     cardId = "emoji ID could not be found"
     for id in emojiIds:
@@ -116,27 +121,36 @@ def cardToEmoji(card):
                 break
     return cardId
 
-async def endGame(game):
+async def endGame(game, reason):
+
     interaction = game.interactions[0]
+
     score = 0
     for number in game.fireworks.values():
         score = score+number
-    message = [None]*26
+
+    scoreMessage = [None]*26
     for i in range(6):
-        message[i] = "Better luck next time."
+        scoreMessage[i] = "Better luck next time."
     for i in range(6, 11):
-        message[i] = "Not bad."
+        scoreMessage[i] = "Not bad."
     for i in range(11, 16):
-        message[i] = "A decent performance."
+        scoreMessage[i] = "A decent performance."
     for i in range(16, 21):
-        message[i] = "Excellent!"
+        scoreMessage[i] = "Excellent!"
     for i in range(21, 25):
-        message[i] = "Spectacular!"
-    message[25] = "Perfect!"
+        scoreMessage[i] = "Spectacular!"
+    scoreMessage[25] = "Perfect!"
+
+    message = f"Game {game.id} is over, because {reason}.\n"
+
+    # message += gameState(game) + '\n'
+    message += f'\nYour final score was {score}. {scoreMessage[score]}'
+
     if interaction.response.is_done():
-        await interaction.followup.send(f"Game {game.id} is over. Your final score was {score}. {message[score]}")
+        await interaction.followup.send(message)
     else:
-        await interaction.response.send_message(f"Game {game.id} is over. Your final score was {score}. {message[score]}")
+        await interaction.response.send_message(message)
     game.running = False
 
 class ClueInfo(discord.ui.View):
@@ -266,13 +280,13 @@ class playCard(discord.ui.View):
                 await interaction.response.send_message(f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
             if list(game.fireworks.values()).count(5) == 5:
-                await endGame(game)
+                await endGame(game, "all fireworks were completed!")
         else:
             await interaction.response.send_message(f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(")
             game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
             if game.fuseTokens == 0:
-                await endGame(game)
+                await endGame(game, "The bomb exploded 💥💥💥💥💥")
 
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
@@ -380,45 +394,55 @@ class Move(discord.ui.View):
             message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"Pick a card to discard:\n{message}", view=discardCard(self.game))
 
+def embedGameState(game, player=None):
+    desc = f"# Game {game.id}\n"
+    if player is not None:
+        desc = f"# {player.name}'s Game {game.id}\n"
+
+    desc += "##  Table:\n"
+    for color, number in game.fireworks.items():
+        card = Card(color, str(number))
+        desc += cardToEmoji(card) + " "
+
+    desc += "\n"
+
+    for p in game.players:
+        if p == player:
+            continue
+        desc += f"## {p.name}'s cards:\n"
+        for card in game.hands[p]:
+            desc += cardToEmoji(card) + " "
+        desc += "\n"
+
+    desc += "## Tokens:\n"
+    for i in range(game.clueTokens):
+        desc += "<:cluetoken:1584907838067581058> "
+    desc += "\n"
+    for i in range(game.fuseTokens):
+        desc += "💣 "
+    desc += "\n"
+
+
+    length = len(game.discardPile)
+    if length > 0:
+        desc += "## Discard pile:\n"
+        for i in range(length-1, max(0, length-5), -1):
+            desc += cardToEmoji(game.discardPile[i]) + " "
+
+    embed = discord.Embed(
+        description=desc
+    )
+    return embed
+
 async def sendGameState(game, interaction=None):
     if interaction is None:
         for i in range(len(game.players)):
             player = game.players[i]
             interaction = game.interactions[i]
-            desc = ""
-            for j in range(len(game.players)):
-                if i==j:
-                    continue
-                p = game.players[j]
-                desc += f'**{p.name}:**\n'
-                for card in game.hands[p]:
-                    desc += cardToEmoji(card) + " "
-                desc += '\n'
-
-            embed = discord.Embed(
-                title=f"{player.name}'s Game {game.id}",
-                description=desc
-            )
+            embed = embedGameState(game, player)
             await interaction.followup.send(embed=embed, ephemeral=True)
     else:
-        desc = ""
-        for j in range(len(game.players)):
-            p = game.players[j]
-            if p == interaction.user:
-                continue
-            desc += f'**{p.name}:**\n'
-            for card in game.hands[p]:
-                desc += cardToEmoji(card) + " "
-            desc += '\n'
-
-        title = f"{interaction.user.name}'s Game {game.id}"
-        if interaction.user not in game.players:
-            title = f"Game {game.id}"
-
-        embed = discord.Embed(
-            title=title,
-            description=desc
-        )
+        embed = embedGameState(game, interaction.user)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
@@ -454,7 +478,7 @@ async def startGame(game):
             await asyncio.sleep(0.5)
 
         if currentPlayer == game.lastPlayer:
-            await endGame(game)
+            await endGame(game, "you ran out of cards.")
         game.moveDone = False
         game.currentPlayer += 1
         game.currentPlayer %= len(game.players)
