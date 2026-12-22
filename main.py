@@ -6,7 +6,6 @@ import random
 import time
 import asyncio
 from typing import Optional
-from PIL import Image, ImageDraw, ImageFont
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -334,25 +333,6 @@ class Move(discord.ui.View):
 def cardToString(card):
     return f'({card.color}, {card.number})'
 
-def cardToImage(card):
-    hexCode = {
-        "red": "#DD2E44",
-        "yellow": "#FDCB58",
-        "green": "#78B159",
-        "blue": "#55ACEE",
-        "white": "#E6E7E8"
-    }
-    font = ImageFont.truetype("arial.ttf", 50)
-    width = 100
-    height = 140
-
-    img = Image.new("RGB", (width, height), hexCode[card.color])
-    draw = ImageDraw.Draw(img)
-    draw.text(((width)/2, (height)/2), str(card.number), fill="#252525", font=font)
-    return img
-
-def gameImage(game, player):
-    pass
 async def sendGameState(game):
     for i in range(len(game.players)):
         player = game.players[i]
@@ -360,6 +340,10 @@ async def sendGameState(game):
         embed = discord.Embed(
             title=f"{player.name}'s Game {game.id}"
         )
+
+        file = discord.File("0db395b8248701b5412f78855f40bf08.jpg", filename="test.jpg")
+        embed.set_image(url="attachment://test.jpg")
+        await interaction.followup.send(embed=embed, file=file, ephemeral=True)
 
 async def startGame(game):
     hostInteraction = game.interactions[0]
@@ -446,13 +430,4 @@ async def accept(interaction: discord.Interaction, id: int):
     game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
 
-@bot.tree.command(name="image")
-async def image(interaction: discord.Interaction, color: str, number: int):
-    card = Card(color, number)
-    img = cardToImage(card)
-    img.save("img.png")
-    file = discord.File("img.png", filename="img.png")
-    embed = discord.Embed()
-    embed.set_image(url="attachment://img.png")
-    await interaction.response.send_message(embed=embed, file=file)
 bot.run(TOKEN)
