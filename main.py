@@ -422,6 +422,16 @@ def embedGameState(game, player=None):
         desc += "💣 "
     desc += "\n"
 
+    class discardButton(discord.ui.View):
+        @discord.ui.button(label="Complete discard pile", style=discord.ButtonStyle.secondary)
+        async def discardpile(self, interaction: discord.Interaction, button: discord.Button):
+            if len(game.discardPile) == 0:
+                await interaction.response.send_message("No card has been discarded yet.", ephemeral=True)
+                return
+            discardPile = ""
+            for card in game.discardPile:
+                discardPile += cardToEmoji(card) + '\n'
+            await interaction.response.send_message(discardPile, ephemeral=True)
 
     length = len(game.discardPile)
     if length > 0:
@@ -432,18 +442,18 @@ def embedGameState(game, player=None):
     embed = discord.Embed(
         description=desc
     )
-    return embed
+    return embed, discardButton()
 
 async def sendGameState(game, interaction=None):
     if interaction is None:
         for i in range(len(game.players)):
             player = game.players[i]
             interaction = game.interactions[i]
-            embed = embedGameState(game, player)
-            await interaction.followup.send(embed=embed, ephemeral=True)
+            embed, discardButton = embedGameState(game, player)
+            await interaction.followup.send(embed=embed, view=discardButton, ephemeral=True)
     else:
-        embed = embedGameState(game, interaction.user)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        embed, discardButton = embedGameState(game, interaction.user)
+        await interaction.response.send_message(embed=embed, view=discardButton, ephemeral=True)
 
 
 async def startGame(game):
@@ -533,11 +543,21 @@ async def accept(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="status", description="Show the status of an ongoing game")
 async def status(interaction: discord.Interaction, id: int):
-    user = interaction.user
     game = next((p for p in currentGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
     await sendGameState(game, interaction)
+
+@bot.tree.command(name="discards", description="See the discard pile")
+async def discards(interaction: discord.Interaction, id: int):
+    game = next((p for p in currentGames if p.id == id), None)
+    if game is None:
+        await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    message = ""
+    for card in game.discardPile:
+        message += cardToEmoji(card)
+    await interaction.response.send_message(message, ephemeral=True)
 
 bot.run(TOKEN)
