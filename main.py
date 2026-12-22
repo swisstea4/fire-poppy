@@ -66,6 +66,10 @@ class Game:
 async def notYourTurn(interaction: discord.Interaction):
     await interaction.response.send_message("It's not your turn.", ephemeral=True)
 
+def cardToString(card):
+    return f'({card.color}, {card.number})'
+
+
 async def endGame(game):
     interaction = game.interactions[0]
     score = 0
@@ -330,20 +334,25 @@ class Move(discord.ui.View):
             message += cardToString(card) + ' '
         await interaction.response.edit_message(content=f"Pick a card to discard:\n{message}", view=discardCard(self.game))
 
-def cardToString(card):
-    return f'({card.color}, {card.number})'
-
 async def sendGameState(game):
     for i in range(len(game.players)):
         player = game.players[i]
         interaction = game.interactions[i]
-        embed = discord.Embed(
-            title=f"{player.name}'s Game {game.id}"
-        )
+        desc = ""
+        for j in range(len(game.players)):
+            if i==j:
+                continue
+            p = game.players[j]
+            desc += f'**{p.name}:**\n'
+            for card in game.hands[p]:
+                desc += cardToString(card) + " "
+            desc += '\n'
 
-        file = discord.File("0db395b8248701b5412f78855f40bf08.jpg", filename="test.jpg")
-        embed.set_image(url="attachment://test.jpg")
-        await interaction.followup.send(embed=embed, file=file, ephemeral=True)
+        embed = discord.Embed(
+            title=f"{player.name}'s Game {game.id}",
+            description=desc
+        )
+        await interaction.followup.send(embed=embed, ephemeral=True)
 
 async def startGame(game):
     hostInteraction = game.interactions[0]
@@ -429,5 +438,16 @@ async def accept(interaction: discord.Interaction, id: int):
     game.players.append(interaction.user)
     game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
+
+@bot.tree.command(name="emojiids")
+async def emojiids(interaction: discord.Interaction):
+    colors = ["blue", "green", "red", "white", "yellow"]
+    numbers = ["1", "2", "3", "4", "5"]
+    message = ""
+    for color in colors:
+        for number in numbers:
+            emojiName = color + number
+            message += f"\:{emojiName}:\n"
+    await interaction.response.send_message(message)
 
 bot.run(TOKEN)
