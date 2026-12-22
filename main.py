@@ -23,7 +23,7 @@ gameId = 1
 class Card:
     def __init__(self, color, number):
         self.color = color
-        self.number = number
+        self.number = str(number)
 
 class Game:
     def __init__(self):
@@ -51,7 +51,7 @@ class Game:
         gameId += 1
 
         colors = ["red", "yellow", "green", "blue", "white"]
-        numbers = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5]
+        numbers = ["1", "1", "1", "2", "2", "3", "3", "4", "4", "5"]
         for i in range(5):
             for j in range(10):
                 self.deck.append(Card(colors[i], numbers[j]))
@@ -66,9 +66,55 @@ class Game:
 async def notYourTurn(interaction: discord.Interaction):
     await interaction.response.send_message("It's not your turn.", ephemeral=True)
 
-def cardToString(card):
-    return f'({card.color}, {card.number})'
-
+def cardToEmoji(card):
+    emojiIds = [
+        "<:blue1:1584873974532284558>",
+        "<:blue2:1584874015837659156>",
+        "<:blue3:1584874142107439204>",
+        "<:blue4:1584874166778200086>",
+        "<:blue5:1584874192736751746>",
+        "<:blueunknown:1584892598454190121>",
+        "<:green1:1584874241000742932>",
+        "<:green2:1584874269064691824>",
+        "<:green3:1584874306460975115>",
+        "<:green4:1584874337163280405>",
+        "<:green5:1584874364963397664>",
+        "<:greenunknown:1584892638035972147>",
+        "<:red1:1584874397645148231>",
+        "<:red2:1584874430260322374>",
+        "<:red3:1584874464968052746>",
+        "<:red4:1584874495632605204>",
+        "<:red5:1584874526234116097>",
+        "<:redunknown:1584892673435631706>",
+        "<:white1:1584874557368696955>",
+        "<:white2:1584874586015666176>",
+        "<:white3:1584874706019029094>",
+        "<:white4:1584874734166999040>",
+        "<:white5:1584874759370313748>",
+        "<:whiteunknown:1584892762875236492>",
+        "<:yellow1:1584874784255123546>",
+        "<:yellow2:1584874814529871992>",
+        "<:yellow3:1584874846859432048>",
+        "<:yellow4:1584874875280171008>",
+        "<:yellow5:1584874905533677709>",
+        "<:yellowunknown:1584892796421283963>",
+        "<:unknown1:1584889861666509000>",
+        "<:unknown2:1584889942297935922>",
+        "<:unknown3:1584890072765964452>",
+        "<:unknown4:1584890172351184996>",
+        "<:unknown5:1584890256514220154>",
+        "<:unknownunknown:1584892715185868930>"
+    ]
+    cardId = "emoji ID could not be found"
+    for id in emojiIds:
+        idColor = id[2]
+        if idColor == card.color[0]:
+            start = 2 + len(card.color)
+            end = start + len(card.number)
+            if id[start:end] == str(card.number):
+                cardId = id
+                break
+    return cardId
 
 async def endGame(game):
     interaction = game.interactions[0]
@@ -111,7 +157,7 @@ class ClueInfo(discord.ui.View):
 
         message = ""
         for card in game.selfHand[clueTo]:
-            message += cardToString(card) + ' '
+            message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"{self.currentPlayer.mention} clued {self.clueTo.mention} with {clue}. {self.clueTo.mention} now knows:\n{message}", view=None)
         game.moveDone = True
 
@@ -121,31 +167,31 @@ class ClueInfo(discord.ui.View):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await self.giveClue(interaction, 1)
+        await self.giveClue(interaction, "1")
     @discord.ui.button(label="2", row=0, style=discord.ButtonStyle.secondary)
     async def two(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await self.giveClue(interaction, 2)
+        await self.giveClue(interaction, "2")
     @discord.ui.button(label="3", row=0, style=discord.ButtonStyle.secondary)
     async def three(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await self.giveClue(interaction, 3)
+        await self.giveClue(interaction, "3")
     @discord.ui.button(label="4", row=0, style=discord.ButtonStyle.secondary)
     async def four(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await self.giveClue(interaction, 4)
+        await self.giveClue(interaction, "4")
     @discord.ui.button(label="5", row=0, style=discord.ButtonStyle.secondary)
     async def five(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
-        await self.giveClue(interaction, 5)
+        await self.giveClue(interaction, "5")
     @discord.ui.button(label="🟥Red", row=1, style=discord.ButtonStyle.secondary)
     async def red(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
@@ -211,18 +257,18 @@ class playCard(discord.ui.View):
             return
         game = self.game
         currentNumber = game.fireworks[game.hands[self.currentPlayer][cardId].color]
-        if currentNumber+1 == game.hands[self.currentPlayer][cardId].number:
+        if str(currentNumber+1) == game.hands[self.currentPlayer][cardId].number:
             if currentNumber+1 == 5:
-                await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!")
+                await interaction.response.send_message(f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!")
                 if game.clueTokens < 8: 
                     game.clueTokens += 1
             else:
-                await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
+                await interaction.response.send_message(f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card!")
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
             if list(game.fireworks.values()).count(5) == 5:
                 await endGame(game)
         else:
-            await interaction.response.send_message(f"{self.currentPlayer} played {cardToString(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(")
+            await interaction.response.send_message(f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(")
             game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
             if game.fuseTokens == 0:
@@ -230,7 +276,7 @@ class playCard(discord.ui.View):
 
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
-            game.selfHand[self.currentPlayer][cardId] = Card('-', '-')
+            game.selfHand[self.currentPlayer][cardId] = Card('unknown', 'unknown')
             if len(game.deck) == 0:
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
@@ -265,11 +311,11 @@ class discardCard(discord.ui.View):
             await notYourTurn(interaction)
             return
         game = self.game
-        await interaction.response.send_message(f"{self.currentPlayer} discarded {cardToString(game.hands[self.currentPlayer][cardId])}.")
+        await interaction.response.send_message(f"{self.currentPlayer} discarded {cardToEmoji(game.hands[self.currentPlayer][cardId])}.")
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
-            game.selfHand[self.currentPlayer][cardId] = Card('-', '-')
+            game.selfHand[self.currentPlayer][cardId] = Card('unknown', 'unknown')
             if len(game.deck) == 0:
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
@@ -322,7 +368,7 @@ class Move(discord.ui.View):
             return
         message = ""
         for card in self.game.selfHand[self.currentPlayer]:
-            message += cardToString(card) + ' '
+            message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"Pick a card to play:\n{message}", view=playCard(self.game))
     @discord.ui.button(label="Discard", style=discord.ButtonStyle.secondary)
     async def discard(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -331,7 +377,7 @@ class Move(discord.ui.View):
             return
         message = ""
         for card in self.game.selfHand[self.currentPlayer]:
-            message += cardToString(card) + ' '
+            message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"Pick a card to discard:\n{message}", view=discardCard(self.game))
 
 async def sendGameState(game):
@@ -345,7 +391,7 @@ async def sendGameState(game):
             p = game.players[j]
             desc += f'**{p.name}:**\n'
             for card in game.hands[p]:
-                desc += cardToString(card) + " "
+                desc += cardToEmoji(card) + " "
             desc += '\n'
 
         embed = discord.Embed(
@@ -367,14 +413,14 @@ async def startGame(game):
             game.selfHand[p] = []
             for i in range(5):
                 game.hands[p].append(game.deck.pop())
-                game.selfHand[p].append(Card('-', '-'))
+                game.selfHand[p].append(Card('unknown', 'unknown'))
     else:
         for p in game.players:
             game.hands[p] = []
             game.selfHand[p] = []
             for i in range(4):
                 game.hands[p].append(game.deck.pop())
-                game.selfHand[p].append(Card('-', '-'))
+                game.selfHand[p].append(Card('unknown', 'unknown'))
 
     await sendGameState(game)
 
@@ -438,16 +484,4 @@ async def accept(interaction: discord.Interaction, id: int):
     game.players.append(interaction.user)
     game.interactions.append(interaction)
     await interaction.response.send_message(f'Joined game {id} successfully.')
-
-@bot.tree.command(name="emojiids")
-async def emojiids(interaction: discord.Interaction):
-    colors = ["blue", "green", "red", "white", "yellow"]
-    numbers = ["1", "2", "3", "4", "5"]
-    message = ""
-    for color in colors:
-        for number in numbers:
-            emojiName = color + number
-            message += f"\:{emojiName}:\n"
-    await interaction.response.send_message(message)
-
 bot.run(TOKEN)
