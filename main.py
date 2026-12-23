@@ -611,6 +611,9 @@ async def status(interaction: discord.Interaction, id: int):
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
+    if not game.hands:
+        await interaction.response.send_message(f"Game {id} hasn't started yet.", ephemeral=True)
+        return
     if interaction.user in game.players:
         i = game.players.index(interaction.user)
         game.interactions[i] = interaction
@@ -650,6 +653,9 @@ async def cards(interaction: discord.Interaction, id: int):
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
+    if not game.hands:
+        await interaction.response.send_message(f"Game {id} hasn't started yet.", ephemeral=True)
+        return
     message = ""
     if player in game.players:
         message += "## Your cards:\n"
@@ -671,6 +677,9 @@ async def discards(interaction: discord.Interaction, id: int):
     game = next((p for p in allGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    if not game.hands:
+        await interaction.response.send_message(f"Game {id} hasn't started yet.", ephemeral=True)
         return
     if len(game.discardPile) == 0:
         await interaction.response.send_message("No card has been discarded yet.", ephemeral=True)
