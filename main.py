@@ -38,6 +38,7 @@ class Game:
         self.currentPlayer = 0
         self.hands = {}
         self.selfHand = {}
+        self.handSize = 5
         self.moveDone = False
         self.running = True
         self.lastPlayer = None
@@ -164,7 +165,7 @@ class ClueInfo(discord.ui.View):
     async def giveClue(self, interaction: discord.Interaction, clue):
         clueTo = self.clueTo
         game = self.game
-        for i in range(5):
+        for i in range(game.handSize):
             if game.hands[clueTo][i].color == clue:
                 game.selfHand[clueTo][i].color = clue
             elif game.hands[clueTo][i].number == clue:
@@ -482,6 +483,7 @@ async def startGame(game):
     game.genFirstPlayer()
 
     if len(game.players) <= 3:
+        game.handSize = 5
         for p in game.players:
             game.hands[p] = []
             game.selfHand[p] = []
@@ -489,6 +491,7 @@ async def startGame(game):
                 game.hands[p].append(game.deck.pop())
                 game.selfHand[p].append(Card('unknown', 'unknown'))
     else:
+        game.handSize = 4
         for p in game.players:
             game.hands[p] = []
             game.selfHand[p] = []
