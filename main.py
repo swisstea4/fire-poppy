@@ -624,4 +624,43 @@ async def discards(interaction: discord.Interaction, id: int):
         message += cardToEmoji(card)
     await interaction.response.send_message(message, ephemeral=True)
 
+@bot.tree.command(name="help", description="Learn how to play Hanabi")
+async def help(interaction: discord.Interaction):
+    desc = "# Hanabi 花火\n"
+    desc += "## Contents\n"
+    desc += "### Cards\n"
+    desc += "There are 5 suits: blue, green, red, white and yellow.\nEach suit has 10 cards: Three 1's, two 2's, two 3's, two 4's, and one 5.\n"
+    desc += "### Tokens\n"
+    desc += "There are 8 clue tokens (<:cluetoken:1584907838067581058>), and 3 fuse tokens (💣)\n"
+    desc += "## Summary\n"
+    desc += "Hanabi is a cooperative game, i.e. a game where the players do not play against each other but work together towards a common goal: building all five color firework sequences from 1 to 5 in the correct order.\n\n"
+    desc += "The catch? You cannot look at your own cards. Everyone else can see your cards, but you can only see the cards of the other players.\n"
+    desc += "## How to Play\n"
+    desc += "The 50 cards are shuffled and distributed to all players. If there are <= 3 players, each player gets 5 cards. If there are more players, each player gets 4 cards.\n\n"
+    desc += "Each player can see everyone's cards but their own.\n\n"
+    desc += "A player is chosen at random to start the game. On your turn, you can do exactly one of the following:\n"
+    desc += "### Give a clue\nYou can spend one clue token to give another player information about their cards.\n\nA clue must be about one color or one number. When you clue someone, they get to know all the cards they have of that color or number.\n"
+    desc += "### Play a card\nChoose one card from your hand to play.\n\nA card can be played if it continues it's color's firework sequence in order: 1 → 2 → 3 → 4 → 5.\nFor example, if the blue sequence currently ends at 2, the next blue card played must be a 3.\n\nIf the card is played correctly, it becomes a part of the sequence. Otherwise, if you play a card that cannot continue the sequence, it is discarded and one fuse token is lost.\n\nAlso, if a firework is completed (i.e. you play a 5), you get a clue token back.\n\nAfter playing a card, a new card is drawn from the deck and added to your hand.\n"
+    desc += "### Discard a card\nChoose one card from your hand to discard.\n\nA new card is drawn from the deck and added to your hand.\n\nDiscarding a card gives a clue token back, up to a maximum of 8.\n"
+    desc += "## Ending the game\n"
+    desc += "The game can end in three ways:\n"
+    desc += "### All five fireworks are completed\nIf all five colors reach 5, everyone wins!\n"
+    desc += "### All three fuse tokens are lost\nIf the third fuse token is lost, everyone loses.\n"
+    desc += "### The deck runs out\nWhen the last card is drawn, players continue taking turns until each player has had one final turn.\n"
+    desc += "## Score\n"
+    desc += "To calculate the score of a game, count the highest number reached in each firework and add them together.\n"
+    desc += "## Commands\n"
+    desc += "`/challenge` - challenge someone to a new game\n"
+    desc += "`/accept` - accept a challenge to play\n"
+    desc += "`/status` - see the current state of a game\n"
+    desc += "`/fireworks` - see the current fireworks in a game\n"
+    desc += "`/cards` - see everyone's cards in a game\n"
+    desc += "`/discards` - see the current discard pile of a game"
+    embed = discord.Embed(
+        description=desc,
+        color=0xfdcb58
+    )
+    embed.set_thumbnail(url="https://cdn.discordapp.com/avatars/1581329189959766048/9d1b16d6e9a13fa90ba3d806e8848718.webp?size=1280")
+    await interaction.response.send_message(embed=embed)
+
 bot.run(TOKEN)
