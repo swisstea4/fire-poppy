@@ -524,7 +524,7 @@ async def startGame(game):
         game.currentPlayer += 1
         game.currentPlayer %= len(game.players)
 
-currentGames = []
+allGames = []
 @bot.tree.command(name="challenge", description="Start a new Hanabi game")
 async def challenge(interaction: discord.Interaction, player1: discord.Member, player2: Optional[discord.Member] = None, player3: Optional[discord.Member] = None, player4: Optional[discord.Member] = None):
     game = Game()
@@ -543,19 +543,19 @@ async def challenge(interaction: discord.Interaction, player1: discord.Member, p
 
     mentionPlayers = ",".join(p.mention for p in game.pendingPlayers)
     game.challengeTime = time.time()
-    currentGames.append(game)
+    allGames.append(game)
     await interaction.response.send_message(f'{interaction.user.mention} is challenging {mentionPlayers} to a game of Hanabi!\n Reply with **/accept {game.id}**  to join the game, or ignore this to decline the invitation.')
     while time.time() < game.challengeTime + 60 and len(game.players) < len(game.pendingPlayers)+1:
         await asyncio.sleep(1)
     if len(game.players) == 1:
-        currentGames.remove(game)
+        allGames.remove(game)
         await interaction.followup.send(f'No one accepted your challenge :(')
         return
     await startGame(game)
 
 @bot.tree.command(name="accept", description="Accept a challenge")
 async def accept(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f'Game {id} not found. Please try again.')
         return
@@ -574,7 +574,7 @@ async def accept(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="status", description="Show the status of an ongoing game")
 async def status(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
@@ -582,7 +582,7 @@ async def status(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="fireworks", description="See the current fireworks")
 async def fireworks(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
@@ -594,7 +594,7 @@ async def fireworks(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="clues", description="See what other people have clued you.")
 async def clues(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     player = interaction.user
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
@@ -609,7 +609,7 @@ async def clues(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="cards", description="See all the cards on the table")
 async def cards(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     player = interaction.user
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
@@ -632,7 +632,7 @@ async def cards(interaction: discord.Interaction, id: int):
 
 @bot.tree.command(name="discards", description="See the discard pile")
 async def discards(interaction: discord.Interaction, id: int):
-    game = next((p for p in currentGames if p.id == id), None)
+    game = next((p for p in allGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
