@@ -295,8 +295,10 @@ class playCard(discord.ui.View):
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
                 await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
-        
+
         game.moveDone = True
+        if game.running:
+            await sendGameState(game)
 
     @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -338,6 +340,9 @@ class discardCard(discord.ui.View):
         if game.clueTokens < 8:
             game.clueTokens += 1
         game.moveDone = True
+
+        if game.running:
+            await sendGameState(game)
 
     @discord.ui.button(label="1", style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
