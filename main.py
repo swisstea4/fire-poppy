@@ -677,6 +677,7 @@ async def help(interaction: discord.Interaction):
     desc += "`/accept` - accept a challenge to play\n"
     desc += "`/status` - see the current state of a game\n"
     desc += "`/fireworks` - see the current fireworks in a game\n"
+    desc += "`/clues` - see the clues other people have given you\n"
     desc += "`/cards` - see everyone's cards in a game\n"
     desc += "`/discards` - see the current discard pile of a game"
     embed = discord.Embed(
