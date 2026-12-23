@@ -342,8 +342,7 @@ class discardCard(discord.ui.View):
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
             game.selfHand[self.currentPlayer][cardId] = Card('unknown', 'unknown')
             if len(game.deck) == 0:
-                previous = (game.currentPlayer-1)%len(game.players)
-                game.lastPlayer = game.players[previous]
+                game.lastPlayer = self.currentPlayer
                 await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
         else:
             del game.hands[self.currentPlayer][cardId]
