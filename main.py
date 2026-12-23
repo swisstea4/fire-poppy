@@ -562,12 +562,63 @@ async def status(interaction: discord.Interaction, id: int):
         return
     await sendGameState(game, interaction)
 
+@bot.tree.command(name="fireworks", description="See the current fireworks")
+async def fireworks(interaction: discord.Interaction, id: int):
+    game = next((p for p in currentGames if p.id == id), None)
+    if game is None:
+        await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    message = ""
+    for color, number in game.fireworks.items():
+        card = Card(color, str(number))
+        message += cardToEmoji(card) + " "
+    await interaction.response.send_message(message, ephemeral=True)
+
+@bot.tree.command(name="clues", description="See what other people have clued you.")
+async def clues(interaction: discord.Interaction, id: int):
+    game = next((p for p in currentGames if p.id == id), None)
+    player = interaction.user
+    if game is None:
+        await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    if player not in game.players:
+        await interaction.response.send_message(f"You are not playing in game {id}.", ephemeral=True)
+        return    
+    message = ""
+    for card in game.selfHand[player]:
+        message += cardToEmoji(card) + " "
+    await interaction.response.send_message(message, ephemeral=True)
+
+@bot.tree.command(name="cards", description="See all the cards on the table")
+async def cards(interaction: discord.Interaction, id: int):
+    game = next((p for p in currentGames if p.id == id), None)
+    player = interaction.user
+    if game is None:
+        await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
+        return
+    message = ""
+    if player in game.players:
+        message += "## Your cards:\n"
+        for card in game.selfHand[player]:
+            message += cardToEmoji(card) + " "
+        message += '\n'
+
+    for p in game.players:
+        if p == player:
+            continue
+        message += f"## {p.name}'s cards:\n"
+        for card in game.hands[p]:
+            message += cardToEmoji(card) + " "
+    await interaction.response.send_message(message, ephemeral=True)
+
 @bot.tree.command(name="discards", description="See the discard pile")
 async def discards(interaction: discord.Interaction, id: int):
     game = next((p for p in currentGames if p.id == id), None)
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
+    if len(game.discardPile) == 0:
+        await interaction.response.send_message("No card has been discarded yet.", ephemeral=True)
     message = ""
     for card in game.discardPile:
         message += cardToEmoji(card)
