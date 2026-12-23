@@ -178,8 +178,8 @@ class ClueInfo(discord.ui.View):
         for card in game.selfHand[clueTo]:
             message += cardToEmoji(card) + ' '
         await interaction.response.edit_message(content=f"{self.currentPlayer.mention} clued {self.clueTo.mention} with {clue}. {self.clueTo.mention} now knows:\n{message}", view=None)
+        await sendGameState(game)
         game.moveDone = True
-
 
     @discord.ui.button(label="1", row=0, style=discord.ButtonStyle.secondary)
     async def one(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -638,9 +638,13 @@ async def clues(interaction: discord.Interaction, id: int):
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
+    if not game.hands:
+        await interaction.response.send_message(f"Game {id} hasn't started yet.", ephemeral=True)
+        return
     if player not in game.players:
         await interaction.response.send_message(f"You are not playing in game {id}.", ephemeral=True)
-        return    
+        return
+
     message = ""
     for card in game.selfHand[player]:
         message += cardToEmoji(card) + " "
