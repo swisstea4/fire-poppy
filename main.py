@@ -153,6 +153,9 @@ async def endGame(game, reason):
         await interaction.response.send_message(message)
     game.running = False
 
+    if len(allGames) == 50:
+        allGames.clear()
+
 class ClueInfo(discord.ui.View):
     def __init__(self, currentPlayer, clueTo, game):
         super().__init__()
