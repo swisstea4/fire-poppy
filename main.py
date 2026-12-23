@@ -300,6 +300,9 @@ class playCard(discord.ui.View):
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
                 await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
+        else:
+            del game.hands[self.currentPlayer][cardId]
+            del game.selfHand[self.currentPlayer][cardId]
 
         game.moveDone = True
         if game.running:
@@ -344,7 +347,9 @@ class discardCard(discord.ui.View):
                 previous = (game.currentPlayer-1)%len(game.players)
                 game.lastPlayer = game.players[previous]
                 await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
-
+        else:
+            del game.hands[self.currentPlayer][cardId]
+            del game.selfHand[self.currentPlayer][cardId]
         if game.clueTokens < 8:
             game.clueTokens += 1
         game.moveDone = True
