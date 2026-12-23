@@ -297,8 +297,7 @@ class playCard(discord.ui.View):
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
             game.selfHand[self.currentPlayer][cardId] = Card('unknown', 'unknown')
             if len(game.deck) == 0:
-                previous = (game.currentPlayer-1)%len(game.players)
-                game.lastPlayer = game.players[previous]
+                game.lastPlayer = self.currentPlayer
                 await interaction.followup.send(f"Deck has been exhausted. Game will end after one more round, after {game.lastPlayer} plays.")
         else:
             del game.hands[self.currentPlayer][cardId]
@@ -510,12 +509,14 @@ async def startGame(game):
     while game.running:
         currentPlayer = game.players[game.currentPlayer]
         await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
+        isFinalTurn = (currentPlayer == game.lastPlayer)
 
         while not game.moveDone:
             await asyncio.sleep(0.5)
 
-        if currentPlayer == game.lastPlayer:
+        if isFinalTurn and game.running:
             await endGame(game, "you ran out of cards.")
+
         game.moveDone = False
         game.currentPlayer += 1
         game.currentPlayer %= len(game.players)
