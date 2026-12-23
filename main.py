@@ -407,6 +407,9 @@ class Move(discord.ui.View):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
             return
+        if self.game.clueTokens == 8:
+            await interaction.response.send_message("You cannot discard a card right now because you have 8 clue tokens.\n")
+            return
         message = ""
         for card in self.game.selfHand[self.currentPlayer]:
             message += cardToEmoji(card) + ' '
