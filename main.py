@@ -267,6 +267,8 @@ class playCard(discord.ui.View):
         timeout=None
         self.game = game
         self.currentPlayer = game.players[game.currentPlayer]
+        for button in self.children[len(game.hands[self.currentPlayer]):]:
+            self.remove_item(button)
 
     async def playACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
         if interaction.user != self.currentPlayer:
@@ -325,6 +327,8 @@ class discardCard(discord.ui.View):
         timeout=None
         self.game = game
         self.currentPlayer = game.players[game.currentPlayer]
+        for button in self.children[len(game.hands[self.currentPlayer]):]:
+            self.remove_item(button)
 
     async def discardACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
         if interaction.user != self.currentPlayer:
