@@ -406,6 +406,12 @@ def embedGameState(game, player=None):
 
     desc += "\n"
 
+    if player in game.players:
+        desc += "## Your cards:\n"
+        for card in game.selfHand[player]:
+            desc += cardToEmoji(card) + " "
+        desc += '\n'
+
     for p in game.players:
         if p == player:
             continue
