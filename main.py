@@ -15,8 +15,11 @@ TOKEN = os.getenv("DISCORD_TOKEN")
 
 bot = commands.Bot(command_prefix='!', intents=intents)
 @bot.event
-async def on_ready():
+async def setup_hook():
     await bot.tree.sync()
+
+@bot.event
+async def on_ready():
     print(f'Logged in as {bot.user}')
 
 gameId = 1
