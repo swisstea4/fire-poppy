@@ -281,16 +281,16 @@ class playCard(discord.ui.View):
         currentNumber = game.fireworks[game.hands[self.currentPlayer][cardId].color]
         if str(currentNumber+1) == game.hands[self.currentPlayer][cardId].number:
             if currentNumber+1 == 5:
-                await interaction.response.edit_message(content=f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!", view=None)
+                await interaction.response.edit_message(content=f"{self.currentPlayer.name} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card and a firework has been completed!", view=None)
                 if game.clueTokens < 8: 
                     game.clueTokens += 1
             else:
-                await interaction.response.edit_message(content=f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card!", view=None)
+                await interaction.response.edit_message(content=f"{self.currentPlayer.name} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. That is the correct card!", view=None)
             game.fireworks[game.hands[self.currentPlayer][cardId].color] += 1
             if list(game.fireworks.values()).count(5) == 5:
                 await endGame(game, "all fireworks were completed!")
         else:
-            await interaction.response.edit_message(content=f"{self.currentPlayer} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(", view=None)
+            await interaction.response.edit_message(content=f"{self.currentPlayer.name} played {cardToEmoji(game.hands[self.currentPlayer][cardId])}. Unfortunately, that was not the correct card, so it has been discarded. Also, you lost a fuse token :(", view=None)
             game.discardPile.append(game.hands[self.currentPlayer][cardId])
             game.fuseTokens -= 1
             if game.fuseTokens == 0:
@@ -340,7 +340,7 @@ class discardCard(discord.ui.View):
             await notYourTurn(interaction)
             return
         game = self.game
-        await interaction.response.edit_message(content=f"{self.currentPlayer} discarded {cardToEmoji(game.hands[self.currentPlayer][cardId])}.", view=None)
+        await interaction.response.edit_message(content=f"{self.currentPlayer.name} discarded {cardToEmoji(game.hands[self.currentPlayer][cardId])}.", view=None)
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
