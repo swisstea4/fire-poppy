@@ -327,7 +327,7 @@ class discardCard(discord.ui.View):
             await notYourTurn(interaction)
             return
         game = self.game
-        await interaction.response.send_message(f"{self.currentPlayer} discarded {cardToEmoji(game.hands[self.currentPlayer][cardId])}.")
+        await interaction.response.edit_message(content=f"{self.currentPlayer} discarded {cardToEmoji(game.hands[self.currentPlayer][cardId])}.", view=None)
         game.discardPile.append(game.hands[self.currentPlayer][cardId])
         if len(game.deck) > 0:
             game.hands[self.currentPlayer][cardId] = game.deck.pop()
