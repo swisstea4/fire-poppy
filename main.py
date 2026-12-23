@@ -627,6 +627,7 @@ async def cards(interaction: discord.Interaction, id: int):
         message += f"## {p.name}'s cards:\n"
         for card in game.hands[p]:
             message += cardToEmoji(card) + " "
+        message += '\n'
     await interaction.response.send_message(message, ephemeral=True)
 
 @bot.tree.command(name="discards", description="See the discard pile")
@@ -637,6 +638,7 @@ async def discards(interaction: discord.Interaction, id: int):
         return
     if len(game.discardPile) == 0:
         await interaction.response.send_message("No card has been discarded yet.", ephemeral=True)
+        return
     message = ""
     for card in game.discardPile:
         message += cardToEmoji(card)
