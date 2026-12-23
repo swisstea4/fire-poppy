@@ -33,6 +33,7 @@ class Game:
         global gameId
         self.id = gameId
         self.challengeTime = 0
+        self.channel = None
 
         self.deck = []
         self.players = []
@@ -126,8 +127,6 @@ def cardToEmoji(card):
 
 async def endGame(game, reason):
 
-    interaction = game.interactions[0]
-
     score = 0
     for number in game.fireworks.values():
         score = score+number
@@ -150,10 +149,7 @@ async def endGame(game, reason):
     # message += gameState(game) + '\n'
     message += f'\nYour final score was {score}. {scoreMessage[score]}'
 
-    if interaction.response.is_done():
-        await interaction.followup.send(message)
-    else:
-        await interaction.response.send_message(message)
+    await game.channel.send(message)
     game.running = False
 
 class ClueInfo(discord.ui.View):
@@ -162,6 +158,12 @@ class ClueInfo(discord.ui.View):
         self.currentPlayer = currentPlayer
         self.clueTo = clueTo
         self.game = game
+
+    async def interaction_check(self, interaction: discord.Interaction):
+        if interaction.user == self.currentPlayer:
+            i = self.game.players.index(interaction.user)
+            self.game.interactions[i] = interaction
+        return True
 
     async def giveClue(self, interaction: discord.Interaction, clue):
         clueTo = self.clueTo
@@ -257,10 +259,17 @@ class CluePlayer(discord.ui.View):
     def __init__(self, currentPlayer, players, game):
         super().__init__(timeout=None)
         self.game = game
+        self.currentPlayer = currentPlayer
         for p in players:
             if (p == currentPlayer):
                 continue
             self.add_item(PlayerButton(p, currentPlayer, game))
+
+    async def interaction_check(self, interaction: discord.Interaction):
+        if interaction.user == self.currentPlayer:
+            i = self.game.players.index(interaction.user)
+            self.game.interactions[i] = interaction
+        return True
 
 class playCard(discord.ui.View):
     def __init__(self, game):
@@ -269,6 +278,12 @@ class playCard(discord.ui.View):
         self.currentPlayer = game.players[game.currentPlayer]
         for button in self.children[len(game.hands[self.currentPlayer]):]:
             self.remove_item(button)
+
+    async def interaction_check(self, interaction: discord.Interaction):
+        if interaction.user == self.currentPlayer:
+            i = self.game.players.index(interaction.user)
+            self.game.interactions[i] = interaction
+        return True
 
     async def playACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
         if interaction.user != self.currentPlayer:
@@ -331,6 +346,12 @@ class discardCard(discord.ui.View):
         for button in self.children[len(game.hands[self.currentPlayer]):]:
             self.remove_item(button)
 
+    async def interaction_check(self, interaction: discord.Interaction):
+        if interaction.user == self.currentPlayer:
+            i = self.game.players.index(interaction.user)
+            self.game.interactions[i] = interaction
+        return True
+
     async def discardACard(self, interaction: discord.Interaction, button: discord.ui.Button, cardId):
         if interaction.user != self.currentPlayer:
             await notYourTurn(interaction)
@@ -380,6 +401,13 @@ class Move(discord.ui.View):
         self.currentPlayer = currentPlayer
         self.players = players
         self.game = game
+    
+    async def interaction_check(self, interaction: discord.Interaction):
+        if interaction.user == self.currentPlayer:
+            i = self.game.players.index(interaction.user)
+            self.game.interactions[i] = interaction
+        return True
+
     @discord.ui.button(label="Clue", style=discord.ButtonStyle.secondary)
     async def clue(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user != self.currentPlayer:
@@ -468,24 +496,31 @@ def embedGameState(game, player=None):
     embed = discord.Embed(
         description=desc
     )
-    return embed, discardButton()
+    return embed, discardButton(timeout=None)
 
 async def sendGameState(game, interaction=None):
     if interaction is None:
+        couldNotSend = []
         for i in range(len(game.players)):
             player = game.players[i]
             interaction = game.interactions[i]
             embed, discardButton = embedGameState(game, player)
-            await interaction.followup.send(embed=embed, view=discardButton, ephemeral=True)
+            try:
+                await interaction.followup.send(embed=embed, view=discardButton, ephemeral=True)
+            except discord.HTTPException:
+                couldNotSend.append(player.mention)
+        if len(couldNotSend) > 0:
+            message = ", ".join(couldNotSend)
+            message += f", your interaction has expired. Please run `/status {game.id}` to see the up-to-date game."
+            await game.channel.send(message)
     else:
         embed, discardButton = embedGameState(game, interaction.user)
         await interaction.response.send_message(embed=embed, view=discardButton, ephemeral=True)
 
 
 async def startGame(game):
-    hostInteraction = game.interactions[0]
     stringPlayers = '\n'.join(f'- {p.name}' for p in game.players)
-    await hostInteraction.followup.send(f'# Game {game.id} is starting!\n## Players:\n{stringPlayers}')
+    await game.channel.send(f'# Game {game.id} is starting!\n## Players:\n{stringPlayers}')
     
     game.genFirstPlayer()
 
@@ -508,7 +543,7 @@ async def startGame(game):
 
     while game.running:
         currentPlayer = game.players[game.currentPlayer]
-        await game.interactions[game.currentPlayer].followup.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
+        await game.channel.send(f"It's {currentPlayer.name}'s turn! Pick one:", view=Move(currentPlayer, game.players, game))
         isFinalTurn = (currentPlayer == game.lastPlayer)
 
         while not game.moveDone:
@@ -528,6 +563,7 @@ async def challenge(interaction: discord.Interaction, player1: discord.Member, p
     game.players = [interaction.user]
     game.interactions = [interaction]
     game.pendingPlayers = [player1]
+    game.channel = interaction.channel
     if player2 is not None:
         game.pendingPlayers.append(player2)
     if player3 is not None:
@@ -575,6 +611,9 @@ async def status(interaction: discord.Interaction, id: int):
     if game is None:
         await interaction.response.send_message(f"Game {id} not found. Please try again.", ephemeral=True)
         return
+    if interaction.user in game.players:
+        i = game.players.index(interaction.user)
+        game.interactions[i] = interaction
     await sendGameState(game, interaction)
 
 @bot.tree.command(name="fireworks", description="See the current fireworks")
