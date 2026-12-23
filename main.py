@@ -158,8 +158,7 @@ async def endGame(game, reason):
 
 class ClueInfo(discord.ui.View):
     def __init__(self, currentPlayer, clueTo, game):
-        super().__init__()
-        timeout=None
+        super().__init__(timeout=None)
         self.currentPlayer = currentPlayer
         self.clueTo = clueTo
         self.game = game
@@ -256,8 +255,7 @@ class PlayerButton(discord.ui.Button):
         await interaction.response.edit_message(content=f"Pick a color or a number to clue {self.player.name}:", view=ClueInfo(self.currentPlayer, self.player, self.game))
 class CluePlayer(discord.ui.View):
     def __init__(self, currentPlayer, players, game):
-        super().__init__()
-        timeout=None
+        super().__init__(timeout=None)
         self.game = game
         for p in players:
             if (p == currentPlayer):
@@ -266,8 +264,7 @@ class CluePlayer(discord.ui.View):
 
 class playCard(discord.ui.View):
     def __init__(self, game):
-        super().__init__()
-        timeout=None
+        super().__init__(timeout=None)
         self.game = game
         self.currentPlayer = game.players[game.currentPlayer]
         for button in self.children[len(game.hands[self.currentPlayer]):]:
@@ -328,8 +325,7 @@ class playCard(discord.ui.View):
 
 class discardCard(discord.ui.View):
     def __init__(self, game):
-        super().__init__()
-        timeout=None
+        super().__init__(timeout=None)
         self.game = game
         self.currentPlayer = game.players[game.currentPlayer]
         for button in self.children[len(game.hands[self.currentPlayer]):]:
@@ -381,8 +377,7 @@ class discardCard(discord.ui.View):
 
 class Move(discord.ui.View):
     def __init__(self, currentPlayer, players, game):
-        super().__init__()
-        timeout=None
+        super().__init__(timeout=None)
         self.currentPlayer = currentPlayer
         self.players = players
         self.game = game
